@@ -776,9 +776,9 @@ struct RingItemView: View {
                     .frame(width: 38, height: 38)
 
                 // Outer progress (5h)
-                if !item.isError, let p = item.primaryUsed {
+                if !item.isError, let p = item.primaryUsed, p > 0 {
                     Circle()
-                        .trim(from: 0, to: CGFloat(max(0.02, min(1.0, p / 100.0))))
+                        .trim(from: 0, to: CGFloat(max(0.015, min(1.0, p / 100.0))))
                         .stroke(
                             usageColor(for: p),
                             style: StrokeStyle(lineWidth: 3.4, lineCap: .round)
@@ -792,19 +792,21 @@ struct RingItemView: View {
                 }
 
                 // Inner track (7d)
-                if item.secondaryUsed != nil {
+                if let s = item.secondaryUsed {
                     Circle()
                         .stroke(Color.white.opacity(0.12), lineWidth: 3.0)
                         .frame(width: 27, height: 27)
 
-                    Circle()
-                        .trim(from: 0, to: CGFloat(max(0.02, min(1.0, (item.secondaryUsed ?? 0) / 100.0))))
-                        .stroke(
-                            usageColor(for: item.secondaryUsed),
-                            style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
-                        )
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: 27, height: 27)
+                    if s > 0 {
+                        Circle()
+                            .trim(from: 0, to: CGFloat(max(0.015, min(1.0, s / 100.0))))
+                            .stroke(
+                                usageColor(for: s),
+                                style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 27, height: 27)
+                    }
                 }
 
                 // Center dark badge
