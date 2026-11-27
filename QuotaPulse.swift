@@ -145,22 +145,21 @@ func parseISO8601(_ str: String?) -> Date? {
 
 func formatResetCountdown(_ date: Date?, fallback: String?) -> String {
     guard let date = date else { return fallback ?? "" }
+    // Ignore sentinel/epoch timestamps (e.g. 1970-01-01T00:00:00Z when window is already full/reset)
+    if date.timeIntervalSince1970 < 1_577_836_800 {
+        return "满额可用"
+    }
     let now = Date()
     let diff = Int(date.timeIntervalSince(now))
+    if diff <= 0 {
+        return "已重置"
+    }
+
     let timeFormatter = DateFormatter()
     timeFormatter.locale = Locale(identifier: "zh_CN")
-
-    let cal = Calendar.current
-    if cal.isDateInToday(date) {
-        timeFormatter.dateFormat = "HH:mm"
-    } else {
-        timeFormatter.dateFormat = "MM/dd HH:mm"
-    }
+    timeFormatter.dateFormat = "MM/dd HH:mm"
     let timeStr = timeFormatter.string(from: date)
 
-    if diff <= 0 {
-        return "\(timeStr) 重置"
-    }
     let days = diff / 86400
     let hours = (diff % 86400) / 3600
     let mins = (diff % 3600) / 60
@@ -916,8 +915,10 @@ struct DetailCardView: View {
             HStack(spacing: 8) {
                 ProviderGlyph(kind: item.kind, size: 17)
                 Text(item.title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 14.5, weight: .semibold))
                     .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
 
                 if let badge = item.badge, !badge.isEmpty {
                     Text(badge)
