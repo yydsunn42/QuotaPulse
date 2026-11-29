@@ -104,16 +104,15 @@ struct QuotaItem: Identifiable, Equatable {
         return "\(val)%"
     }
 
-    /// Weekly reset elapsed progress: 0.0 when 7 full days remain, 1.0 when about to reset
-    var weeklyTimeElapsedProgress: Double? {
+    /// Weekly reset remaining time progress: 1.0 when 7 full days remain, 0.0 when about to reset
+    var weeklyTimeRemainingProgress: Double? {
         guard let resetsAt = secondaryResetsAt,
               resetsAt.timeIntervalSince1970 >= 1_577_836_800 else {
             return nil
         }
         let weekSeconds: Double = 7 * 86400
         let remaining = max(0, resetsAt.timeIntervalSinceNow)
-        let elapsed = weekSeconds - remaining
-        return max(0.0, min(1.0, elapsed / weekSeconds))
+        return max(0.0, min(1.0, remaining / weekSeconds))
     }
 }
 
@@ -782,18 +781,19 @@ struct RingItemView: View {
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
-                // Outermost thin ring: 7-day reset time elapsed (0% = 7 days left, 100% = about to reset)
-                if let timeProgress = item.weeklyTimeElapsedProgress {
+                // Outermost thin ring: 7-day reset remaining time (100% = 7 days left, 0% = about to reset)
+                // Color follows the same urgency scale: >50% left green, 20%-50% amber, <20% red
+                if let timeRemaining = item.weeklyTimeRemainingProgress {
                     Circle()
-                        .stroke(Color.white.opacity(0.07), lineWidth: 1.6)
+                        .stroke(Color.white.opacity(0.08), lineWidth: 1.8)
                         .frame(width: 46, height: 46)
 
-                    if timeProgress > 0.005 {
+                    if timeRemaining > 0.005 {
                         Circle()
-                            .trim(from: 0, to: CGFloat(timeProgress))
+                            .trim(from: 0, to: CGFloat(timeRemaining))
                             .stroke(
-                                Color(red: 0.42, green: 0.72, blue: 1.0).opacity(0.85),
-                                style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
+                                usageColor(for: (1.0 - timeRemaining) * 100.0),
+                                style: StrokeStyle(lineWidth: 1.8, lineCap: .round)
                             )
                             .rotationEffect(.degrees(-90))
                             .frame(width: 46, height: 46)
