@@ -1169,7 +1169,7 @@ struct FloatingSidebarView: View {
 // MARK: - Transparent Non-Activating Panel
 
 final class FloatingPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
 
@@ -1180,6 +1180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: FloatingPanel!
     private var statusItem: NSStatusItem!
     private var store: QuotaStore!
+    private var isUserHidden: Bool = false
     private let collapsedWidth: CGFloat = 62
     private let expandedWidth: CGFloat = 352
     private let panelHeight: CGFloat = 380
@@ -1190,6 +1191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store = QuotaStore()
         setupStatusBar()
         setupFloatingPanel()
+        setupSpaceObservers()
     }
 
     private var statusMenu: NSMenu!
@@ -1238,8 +1240,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        panel.level = .statusBar
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
 
@@ -1276,15 +1278,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.orderFrontRegardless()
     }
 
+    private func setupSpaceObservers() {
+        let wsCenter = NSWorkspace.shared.notificationCenter
+        wsCenter.addObserver(
+            self,
+            selector: #selector(ensurePanelVisibleAcrossSpaces),
+            name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil
+        )
+        wsCenter.addObserver(
+            self,
+            selector: #selector(ensurePanelVisibleAcrossSpaces),
+            name: NSWorkspace.didActivateApplicationNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(ensurePanelVisibleAcrossSpaces),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+    }
+
+    @objc private func ensurePanelVisibleAcrossSpaces() {
+        guard !isUserHidden, let panel = panel else { return }
+        if let screen = NSScreen.main?.visibleFrame {
+            var frame = panel.frame
+            frame.origin.x = screen.maxX - frame.width
+            frame.origin.y = max(screen.minY + 20, min(screen.maxY - frame.height - 20, frame.origin.y))
+            panel.setFrame(frame, display: false)
+        }
+        panel.level = .statusBar
+        panel.orderFrontRegardless()
+    }
+
     @objc private func refreshNow() {
         store.refresh()
     }
 
     @objc private func togglePanel() {
         if panel.isVisible {
+            isUserHidden = true
             panel.orderOut(nil)
         } else {
-            panel.orderFrontRegardless()
+            isUserHidden = false
+            ensurePanelVisibleAcrossSpaces()
         }
     }
 
