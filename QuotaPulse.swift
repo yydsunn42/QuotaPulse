@@ -779,52 +779,51 @@ struct RingItemView: View {
     let isHovered: Bool
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 3) {
             ZStack {
-                // Outermost thin ring: 7-day reset remaining time (100% = 7 days left, 0% = about to reset)
-                // Color follows the same urgency scale: >50% left green, 20%-50% amber, <20% red
+                // Outermost ultra-thin ring: 7-day reset remaining time (100% = 7 days left, 0% = about to reset)
                 if let timeRemaining = item.weeklyTimeRemainingProgress {
                     Circle()
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1.8)
-                        .frame(width: 46, height: 46)
+                        .stroke(Color.white.opacity(0.08), lineWidth: 1.3)
+                        .frame(width: 40, height: 40)
 
                     if timeRemaining > 0.005 {
                         Circle()
                             .trim(from: 0, to: CGFloat(timeRemaining))
                             .stroke(
                                 usageColor(for: (1.0 - timeRemaining) * 100.0),
-                                style: StrokeStyle(lineWidth: 1.8, lineCap: .round)
+                                style: StrokeStyle(lineWidth: 1.3, lineCap: .round)
                             )
                             .rotationEffect(.degrees(-90))
-                            .frame(width: 46, height: 46)
+                            .frame(width: 40, height: 40)
                     }
                 }
 
                 // Middle ring track (5h)
                 Circle()
-                    .stroke(Color.white.opacity(0.14), lineWidth: 3.4)
-                    .frame(width: 38, height: 38)
+                    .stroke(Color.white.opacity(0.14), lineWidth: 2.4)
+                    .frame(width: 34, height: 34)
 
-                // Outer progress (5h)
+                // Middle ring progress (5h)
                 if !item.isError, let p = item.primaryUsed, p > 0 {
                     Circle()
                         .trim(from: 0, to: CGFloat(max(0.015, min(1.0, p / 100.0))))
                         .stroke(
                             usageColor(for: p),
-                            style: StrokeStyle(lineWidth: 3.4, lineCap: .round)
+                            style: StrokeStyle(lineWidth: 2.4, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
-                        .frame(width: 38, height: 38)
+                        .frame(width: 34, height: 34)
                 } else if item.isError {
                     Circle()
-                        .stroke(Color.red.opacity(0.65), lineWidth: 3.0)
-                        .frame(width: 38, height: 38)
+                        .stroke(Color.red.opacity(0.65), lineWidth: 2.2)
+                        .frame(width: 34, height: 34)
                 }
 
-                // Inner track (7d)
+                // Inner ring track (7d)
                 if let s = item.secondaryUsed {
                     Circle()
-                        .stroke(Color.white.opacity(0.12), lineWidth: 3.0)
+                        .stroke(Color.white.opacity(0.12), lineWidth: 2.2)
                         .frame(width: 27, height: 27)
 
                     if s > 0 {
@@ -832,32 +831,32 @@ struct RingItemView: View {
                             .trim(from: 0, to: CGFloat(max(0.015, min(1.0, s / 100.0))))
                             .stroke(
                                 usageColor(for: s),
-                                style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
+                                style: StrokeStyle(lineWidth: 2.2, lineCap: .round)
                             )
                             .rotationEffect(.degrees(-90))
                             .frame(width: 27, height: 27)
                     }
                 }
 
-                // Center dark badge
+                // Center dark badge + larger brand icon
                 Circle()
                     .fill(Color.black.opacity(0.45))
-                    .frame(width: 20, height: 20)
+                    .frame(width: 22, height: 22)
 
-                ProviderGlyph(kind: item.kind, size: 12)
+                ProviderGlyph(kind: item.kind, size: 14.5)
             }
             .scaleEffect(isHovered ? 1.07 : 1.0)
             .animation(.easeOut(duration: 0.15), value: isHovered)
 
             Text(item.displayPercentText)
-                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 10, weight: .semibold, design: .rounded))
                 .foregroundColor(item.isError ? Color(red: 0.95, green: 0.35, blue: 0.35) : .white)
                 .monospacedDigit()
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, 5)
+        .padding(.vertical, 3.5)
+        .padding(.horizontal, 3)
         .background(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(isHovered ? Color.white.opacity(0.12) : Color.clear)
         )
     }
@@ -1150,8 +1149,8 @@ struct FloatingSidebarView: View {
                     }
                 }
             }
-            .padding(.vertical, 7)
-            .padding(.horizontal, 4)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 3)
             .background(
                 ZStack {
                     FrostedGlassBackground(material: .hudWindow)
@@ -1159,8 +1158,8 @@ struct FloatingSidebarView: View {
                 }
                 .clipShape(
                     UnevenRoundedRectangle(
-                        topLeadingRadius: 18,
-                        bottomLeadingRadius: 18,
+                        topLeadingRadius: 16,
+                        bottomLeadingRadius: 16,
                         bottomTrailingRadius: 0,
                         topTrailingRadius: 0,
                         style: .continuous
@@ -1168,8 +1167,8 @@ struct FloatingSidebarView: View {
                 )
                 .overlay(
                     UnevenRoundedRectangle(
-                        topLeadingRadius: 18,
-                        bottomLeadingRadius: 18,
+                        topLeadingRadius: 16,
+                        bottomLeadingRadius: 16,
                         bottomTrailingRadius: 0,
                         topTrailingRadius: 0,
                         style: .continuous
@@ -1211,9 +1210,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var store: QuotaStore!
     private var isUserHidden: Bool = false
-    private let collapsedWidth: CGFloat = 68
-    private let expandedWidth: CGFloat = 358
-    private let panelHeight: CGFloat = 400
+    private let collapsedWidth: CGFloat = 54
+    private let expandedWidth: CGFloat = 344
+    private let panelHeight: CGFloat = 380
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
