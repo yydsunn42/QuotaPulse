@@ -103,6 +103,18 @@ struct QuotaItem: Identifiable, Equatable {
         let val = Int((primaryUsed ?? 0).rounded())
         return "\(val)%"
     }
+
+    /// Weekly reset elapsed progress: 0.0 when 7 full days remain, 1.0 when about to reset
+    var weeklyTimeElapsedProgress: Double? {
+        guard let resetsAt = secondaryResetsAt,
+              resetsAt.timeIntervalSince1970 >= 1_577_836_800 else {
+            return nil
+        }
+        let weekSeconds: Double = 7 * 86400
+        let remaining = max(0, resetsAt.timeIntervalSinceNow)
+        let elapsed = weekSeconds - remaining
+        return max(0.0, min(1.0, elapsed / weekSeconds))
+    }
 }
 
 // MARK: - Formatters & Colors
@@ -770,7 +782,25 @@ struct RingItemView: View {
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
-                // Outer track (5h)
+                // Outermost thin ring: 7-day reset time elapsed (0% = 7 days left, 100% = about to reset)
+                if let timeProgress = item.weeklyTimeElapsedProgress {
+                    Circle()
+                        .stroke(Color.white.opacity(0.07), lineWidth: 1.6)
+                        .frame(width: 46, height: 46)
+
+                    if timeProgress > 0.005 {
+                        Circle()
+                            .trim(from: 0, to: CGFloat(timeProgress))
+                            .stroke(
+                                Color(red: 0.42, green: 0.72, blue: 1.0).opacity(0.85),
+                                style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 46, height: 46)
+                    }
+                }
+
+                // Middle ring track (5h)
                 Circle()
                     .stroke(Color.white.opacity(0.14), lineWidth: 3.4)
                     .frame(width: 38, height: 38)
@@ -1181,9 +1211,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var store: QuotaStore!
     private var isUserHidden: Bool = false
-    private let collapsedWidth: CGFloat = 62
-    private let expandedWidth: CGFloat = 352
-    private let panelHeight: CGFloat = 380
+    private let collapsedWidth: CGFloat = 68
+    private let expandedWidth: CGFloat = 358
+    private let panelHeight: CGFloat = 400
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
